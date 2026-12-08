@@ -73,10 +73,12 @@ main:
 
     # Calculate f. $v1=1 means a zero denominator was detected.
     jal calculate_f
-    bne $v1, $zero, calculation_error
+    move $s5, $v1          # Save f status; calculate_w uses $t5-$t6 only.
 
-    # Calculate W and print both results.
+    # W is independent of f, so calculate it even if f is undefined.
     jal calculate_w
+
+    bne $s5, $zero, calculation_error
     jal print_results
     j program_exit
 
@@ -84,7 +86,18 @@ calculation_error:
     li $v0, 4
     la $a0, div_error
     syscall
+    # Print the valid W result even when f cannot be calculated.
+    jal print_w_result
     j program_exit
+
+print_w_result:
+    li $v0, 4
+    la $a0, label_w
+    syscall
+    move $a0, $s4
+    li $v0, 1
+    syscall
+    jr $ra
 
 # Print calculated f and W.
 print_results:
